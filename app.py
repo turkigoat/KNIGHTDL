@@ -22,15 +22,21 @@ from pydantic import BaseModel
 import yt_dlp
 
 # --- Paths & Storage (supports both source & PyInstaller .exe) ---
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 IS_FROZEN = getattr(sys, "frozen", False)
 BASE_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", str(BASE_DIR)))
 STATIC_DIR = RESOURCE_DIR / "static"
-DEFAULT_DOWNLOADS_DIR = BASE_DIR / "downloads"
-HISTORY_FILE = BASE_DIR / "history.json"
-SETTINGS_FILE = BASE_DIR / "settings.json"
+DATA_DIR = (
+    Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "KNIGHTDL"
+    if IS_FROZEN
+    else BASE_DIR
+)
+DEFAULT_DOWNLOADS_DIR = (Path.home() / "Downloads" / "KNIGHTDL") if IS_FROZEN else (BASE_DIR / "downloads")
+HISTORY_FILE = DATA_DIR / "history.json"
+SETTINGS_FILE = DATA_DIR / "settings.json"
 
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 DEFAULT_DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 

@@ -12,18 +12,24 @@ from pathlib import Path
 
 IS_FROZEN = getattr(sys, "frozen", False)
 BASE_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
+DATA_DIR = (
+    Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "KNIGHTDL"
+    if IS_FROZEN
+    else BASE_DIR
+)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 os.chdir(BASE_DIR)
 if not IS_FROZEN and str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-# Fix pythonw.exe crash: redirect None stdout/stderr to a local log file
-LOG_FILE = BASE_DIR / "knightdl.log"
+# Fix pythonw.exe / --windowed crash without creating a stray log file next to the .exe
+LOG_FILE = DATA_DIR / "knightdl.log"
 if sys.stdout is None or sys.stderr is None:
-    _log_fh = open(LOG_FILE, "a", encoding="utf-8", buffering=1)
+    _devnull = open(os.devnull, "w", encoding="utf-8")
     if sys.stdout is None:
-        sys.stdout = _log_fh
+        sys.stdout = _devnull
     if sys.stderr is None:
-        sys.stderr = _log_fh
+        sys.stderr = _devnull
 
 HOST = "127.0.0.1"
 PORT = 8000

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1 (2026-12-28)
+- Fixed `KNIGHTDL.exe` creating a stray `knightdl.log` text file in the same folder where it was launched
+- In standalone `.exe` mode, logs (only written on error), `history.json`, and `settings.json` are now stored cleanly in `%LOCALAPPDATA%\KNIGHTDL\`
+- In standalone `.exe` mode, downloads now default to `Downloads\KNIGHTDL\`
+
 ## v1.0.0 (2026-12-28)
 - Initial stable release of **KNIGHTDL**
 - Universal media info fetcher powered by `yt-dlp` (YouTube, TikTok, Instagram, X, SoundCloud, Vimeo, and 1,000+ sites)
