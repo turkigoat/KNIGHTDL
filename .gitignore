@@ -1,0 +1,29 @@
+# Python / Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# PyInstaller Build Outputs
+build/
+dist/
+*.spec
+bin/ffmpeg.exe
+bin/ffprobe.exe
+
+# Local Runtime Data & Downloads
+downloads/
+history.json
+settings.json
+*.log
+*.part
+*.ytdl
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

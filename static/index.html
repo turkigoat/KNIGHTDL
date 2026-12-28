@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KNIGHTDL — Local Video & Audio Downloader</title>
+  <link rel="icon" type="image/x-icon" href="/static/knightdl.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            obsidian: '#09090b',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.16), transparent),
+        radial-gradient(ellipse 60% 40% at 85% 100%, rgba(16, 185, 129, 0.08), transparent);
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.035);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-hover:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .progress-shimmer {
+      background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 50%, #38bdf8 100%);
+      background-size: 200% 100%;
+      animation: shimmer 2.2s linear infinite;
+    }
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="text-zinc-100 antialiased selection:bg-indigo-500/30">
+
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight text-white">KNIGHTDL</h1>
+          <p class="text-xs text-zinc-400">Local yt-dlp + FFmpeg Downloader</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <span id="ffmpegBadge" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full glass text-zinc-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span> Checking...
+        </span>
+        <button id="updateYtdlpBtn" title="Update yt-dlp to latest version"
+          class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl glass glass-hover text-zinc-200 transition disabled:opacity-50">
+          Update yt-dlp
+        </button>
+        <button id="openDownloadsBtn" title="Open Downloads Folder"
+          class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl glass glass-hover text-zinc-200 transition">
+          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+          </svg>
+          Folder
+        </button>
+        <button id="quitAppBtn" title="Stop background server and close"
+          class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-xl glass hover:bg-rose-500/15 hover:border-rose-500/30 text-zinc-400 hover:text-rose-300 transition">
+          Quit
+        </button>
+      </div>
+    </header>
+
+    <!-- URL Input Card -->
+    <section class="glass rounded-3xl p-4 sm:p-5 shadow-2xl shadow-black/40 space-y-4">
+      <form id="fetchForm" class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <input id="urlInput" type="url" autocomplete="off" spellcheck="false"
+            placeholder="Paste YouTube, TikTok, Instagram, X, SoundCloud, Vimeo link..."
+            class="w-full h-12 pl-4 pr-10 rounded-2xl bg-zinc-900/80 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20 transition" />
+          <button type="button" id="clearUrlBtn"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <button id="fetchBtn" type="submit"
+          class="h-12 px-6 rounded-2xl bg-indigo-500 hover:bg-indigo-400 active:scale-[0.98] text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2 shrink-0 disabled:opacity-50">
+          <span id="fetchBtnText">Fetch Info</span>
+          <svg id="fetchSpinner" class="hidden w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+          </svg>
+        </button>
+      </form>
+
+      <div id="errorBanner" class="hidden rounded-2xl bg-rose-500/10 border border-rose-500/25 px-4 py-2.5 text-xs text-rose-300"></div>
+
+      <!-- Fetched Media Preview & Options -->
+      <div id="previewCard" class="hidden animate-enter pt-2 border-t border-white/[0.07] space-y-5">
+        <div class="flex flex-col sm:flex-row gap-4 items-start">
+          <div class="relative w-full sm:w-44 aspect-video rounded-2xl overflow-hidden bg-zinc-900 shrink-0 border border-white/10">
+            <img id="previewThumb" src="" alt="Thumbnail" class="w-full h-full object-cover" />
+            <span id="previewDuration"
+              class="absolute bottom-2 right-2 text-[11px] font-medium px-2 py-0.5 rounded-lg bg-black/75 text-white backdrop-blur-sm"></span>
+          </div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span id="previewExtractor" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/20"></span>
+              <span id="previewUploader" class="text-xs text-zinc-400 truncate"></span>
+            </div>
+            <h2 id="previewTitle" class="text-base font-semibold text-white leading-snug line-clamp-2"></h2>
+          </div>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 rounded-2xl bg-zinc-900/90 border border-white/10">
+            <button type="button" id="modeVideoBtn"
+              class="px-4 py-1.5 rounded-xl text-xs font-semibold transition bg-indigo-500 text-white shadow">
+              Video (MP4 / MKV)
+            </button>
+            <button type="button" id="modeAudioBtn"
+              class="px-4 py-1.5 rounded-xl text-xs font-semibold transition text-zinc-400 hover:text-white">
+              Audio Only (MP3)
+            </button>
+          </div>
+
+          <!-- Video Container Selector -->
+          <div id="containerToggle" class="inline-flex p-1 rounded-xl bg-zinc-900/90 border border-white/10">
+            <button type="button" data-container="mp4" class="container-btn px-3 py-1 rounded-lg text-xs font-medium bg-white/10 text-white transition">MP4</button>
+            <button type="button" data-container="mkv" class="container-btn px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition">MKV</button>
+          </div>
+        </div>
+
+        <!-- Video Resolutions -->
+        <div id="videoOptions" class="space-y-2">
+          <label class="text-xs font-medium text-zinc-400">Select Resolution</label>
+          <div id="resolutionChips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Audio Bitrates -->
+        <div id="audioOptions" class="hidden space-y-2">
+          <label class="text-xs font-medium text-zinc-400">Select MP3 Bitrate (includes metadata &amp; cover art)</label>
+          <div id="bitrateChips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <button id="downloadBtn" type="button"
+          class="w-full h-12 rounded-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-500 hover:brightness-110 active:scale-[0.99] text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+          </svg>
+          Add to Download Queue
+        </button>
+      </div>
+    </section>
+
+    <!-- Active Queue -->
+    <section id="queueSection" class="hidden space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Active Queue</h3>
+        <span id="queueCount" class="text-xs text-zinc-500"></span>
+      </div>
+      <div id="queueList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- Download History -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Download History</h3>
+        <button id="clearHistoryBtn" class="hidden text-xs text-zinc-500 hover:text-rose-400 transition">Clear History</button>
+      </div>
+      <div id="historyList" class="space-y-2.5"></div>
+      <div id="emptyHistory" class="glass rounded-2xl p-8 text-center text-xs text-zinc-500">
+        Completed downloads will appear here with quick buttons to open the file or its folder.
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const state = {
+      currentInfo: null,
+      mode: 'video',
+      resolution: '1080',
+      container: 'mp4',
+      bitrate: '320',
+      downloadsDir: '',
+    };
+
+    const els = {
+      urlInput: document.getElementById('urlInput'),
+      clearUrlBtn: document.getElementById('clearUrlBtn'),
+      fetchForm: document.getElementById('fetchForm'),
+      fetchBtn: document.getElementById('fetchBtn'),
+      fetchBtnText: document.getElementById('fetchBtnText'),
+      fetchSpinner: document.getElementById('fetchSpinner'),
+      errorBanner: document.getElementById('errorBanner'),
+      previewCard: document.getElementById('previewCard'),
+      previewThumb: document.getElementById('previewThumb'),
+      previewDuration: document.getElementById('previewDuration'),
+      previewExtractor: document.getElementById('previewExtractor'),
+      previewUploader: document.getElementById('previewUploader'),
+      previewTitle: document.getElementById('previewTitle'),
+      modeVideoBtn: document.getElementById('modeVideoBtn'),
+      modeAudioBtn: document.getElementById('modeAudioBtn'),
+      containerToggle: document.getElementById('containerToggle'),
+      videoOptions: document.getElementById('videoOptions'),
+      audioOptions: document.getElementById('audioOptions'),
+      resolutionChips: document.getElementById('resolutionChips'),
+      bitrateChips: document.getElementById('bitrateChips'),
+      downloadBtn: document.getElementById('downloadBtn'),
+      queueSection: document.getElementById('queueSection'),
+      queueCount: document.getElementById('queueCount'),
+      queueList: document.getElementById('queueList'),
+      historyList: document.getElementById('historyList'),
+      emptyHistory: document.getElementById('emptyHistory'),
+      clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+      ffmpegBadge: document.getElementById('ffmpegBadge'),
+      openDownloadsBtn: document.getElementById('openDownloadsBtn'),
+    };
+
+    function showError(msg) {
+      if (!msg) {
+        els.errorBanner.classList.add('hidden');
+        els.errorBanner.textContent = '';
+        return;
+      }
+      els.errorBanner.textContent = msg;
+      els.errorBanner.classList.remove('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[s]);
+    }
+
+    // Health check
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        state.downloadsDir = data.downloads_dir;
+        if (data.ffmpeg) {
+          els.ffmpegBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> FFmpeg Ready`;
+        } else {
+          els.ffmpegBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> FFmpeg Missing`;
+        }
+      } catch {
+        els.ffmpegBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Backend Offline`;
+      }
+    }
+
+    // Fetch URL Info
+    async function fetchMediaInfo(url) {
+      if (!url) return;
+      showError('');
+      els.fetchBtn.disabled = true;
+      els.fetchBtnText.textContent = 'Fetching...';
+      els.fetchSpinner.classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to fetch info.');
+
+        state.currentInfo = data;
+        els.previewThumb.src = data.thumbnail || '';
+        els.previewDuration.textContent = data.duration || '';
+        els.previewExtractor.textContent = data.extractor || 'Web';
+        els.previewUploader.textContent = data.uploader || '';
+        els.previewTitle.textContent = data.title || 'Untitled';
+
+        // Render resolution chips
+        state.resolution = data.resolutions[0]?.value || 'best';
+        els.resolutionChips.innerHTML = data.resolutions.map(r => `
+          <button type="button" data-res="${escapeHtml(r.value)}"
+            class="res-chip px-3.5 py-1.5 rounded-xl text-xs font-medium border transition ${
+              r.value === state.resolution
+                ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-200'
+                : 'bg-white/[0.03] border-white/10 text-zinc-300 hover:bg-white/[0.08]'
+            }">${escapeHtml(r.label)}</button>
+        `).join('');
+
+        // Render bitrate chips
+        els.bitrateChips.innerHTML = data.bitrates.map(b => `
+          <button type="button" data-br="${escapeHtml(b.value)}"
+            class="br-chip px-3.5 py-1.5 rounded-xl text-xs font-medium border transition ${
+              b.value === state.bitrate
+                ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-200'
+                : 'bg-white/[0.03] border-white/10 text-zinc-300 hover:bg-white/[0.08]'
+            }">${escapeHtml(b.label)}</button>
+        `).join('');
+
+        bindChipEvents();
+        els.previewCard.classList.remove('hidden');
+      } catch (err) {
+        els.previewCard.classList.add('hidden');
+        showError(err.message);
+      } finally {
+        els.fetchBtn.disabled = false;
+        els.fetchBtnText.textContent = 'Fetch Info';
+        els.fetchSpinner.classList.add('hidden');
+      }
+    }
+
+    function bindChipEvents() {
+      document.querySelectorAll('.res-chip').forEach(btn => {
+        btn.onclick = () => {
+          state.resolution = btn.dataset.res;
+          document.querySelectorAll('.res-chip').forEach(b => {
+            const active = b.dataset.res === state.resolution;
+            b.className = `res-chip px-3.5 py-1.5 rounded-xl text-xs font-medium border transition ${
+              active
+                ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-200'
+                : 'bg-white/[0.03] border-white/10 text-zinc-300 hover:bg-white/[0.08]'
+            }`;
+          });
+        };
+      });
+      document.querySelectorAll('.br-chip').forEach(btn => {
+        btn.onclick = () => {
+          state.bitrate = btn.dataset.br;
+          document.querySelectorAll('.br-chip').forEach(b => {
+            const active = b.dataset.br === state.bitrate;
+            b.className = `br-chip px-3.5 py-1.5 rounded-xl text-xs font-medium border transition ${
+              active
+                ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-200'
+                : 'bg-white/[0.03] border-white/10 text-zinc-300 hover:bg-white/[0.08]'
+            }`;
+          });
+        };
+      });
+    }
+
+    // Mode Toggle
+    function setMode(mode) {
+      state.mode = mode;
+      const isVideo = mode === 'video';
+      els.modeVideoBtn.className = `px-4 py-1.5 rounded-xl text-xs font-semibold transition ${isVideo ? 'bg-indigo-500 text-white shadow' : 'text-zinc-400 hover:text-white'}`;
+      els.modeAudioBtn.className = `px-4 py-1.5 rounded-xl text-xs font-semibold transition ${!isVideo ? 'bg-indigo-500 text-white shadow' : 'text-zinc-400 hover:text-white'}`;
+      els.videoOptions.classList.toggle('hidden', !isVideo);
+      els.containerToggle.classList.toggle('hidden', !isVideo);
+      els.audioOptions.classList.toggle('hidden', isVideo);
+    }
+
+    els.modeVideoBtn.onclick = () => setMode('video');
+    els.modeAudioBtn.onclick = () => setMode('audio');
+
+    document.querySelectorAll('.container-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.container = btn.dataset.container;
+        document.querySelectorAll('.container-btn').forEach(b => {
+          const active = b.dataset.container === state.container;
+          b.className = `container-btn px-3 py-1 rounded-lg text-xs font-medium transition ${active ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-white'}`;
+        });
+      };
+    });
+
+    // URL Input handlers (auto-fetch on paste)
+    els.urlInput.addEventListener('input', () => {
+      els.clearUrlBtn.classList.toggle('hidden', !els.urlInput.value.trim());
+    });
+    els.urlInput.addEventListener('paste', () => {
+      setTimeout(() => {
+        const val = els.urlInput.value.trim();
+        els.clearUrlBtn.classList.toggle('hidden', !val);
+        if (val.startsWith('http://') || val.startsWith('https://')) {
+          fetchMediaInfo(val);
+        }
+      }, 60);
+    });
+    els.clearUrlBtn.onclick = () => {
+      els.urlInput.value = '';
+      els.clearUrlBtn.classList.add('hidden');
+      els.previewCard.classList.add('hidden');
+      state.currentInfo = null;
+      showError('');
+      els.urlInput.focus();
+    };
+    els.fetchForm.addEventListener('submit', e => {
+      e.preventDefault();
+      fetchMediaInfo(els.urlInput.value.trim());
+    });
+
+    // Queue Download
+    els.downloadBtn.onclick = async () => {
+      if (!state.currentInfo) return;
+      showError('');
+      try {
+        const res = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: state.currentInfo.webpage_url || els.urlInput.value.trim(),
+            mode: state.mode,
+            resolution: state.resolution,
+            container: state.container,
+            bitrate: state.bitrate,
+            title: state.currentInfo.title,
+            thumbnail: state.currentInfo.thumbnail,
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Could not start download.');
+      } catch (err) {
+        showError(err.message);
+      }
+    };
+
+    // Render Queue
+    let lastCompletedCount = 0;
+    function renderQueue(queue) {
+      if (!queue || queue.length === 0) {
+        els.queueSection.classList.add('hidden');
+        return;
+      }
+      els.queueSection.classList.remove('hidden');
+      const activeCount = queue.filter(j => ['queued', 'starting', 'downloading', 'processing'].includes(j.status)).length;
+      els.queueCount.textContent = activeCount > 0 ? `${activeCount} active` : `${queue.length} item(s)`;
+
+      const completedNow = queue.filter(j => j.status === 'completed').length;
+      if (completedNow !== lastCompletedCount) {
+        lastCompletedCount = completedNow;
+        loadHistory();
+      }
+
+      els.queueList.innerHTML = queue.slice().reverse().map(j => {
+        const isRunning = ['queued', 'starting', 'downloading', 'processing'].includes(j.status);
+        const badgeColor =
+          j.status === 'completed' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25' :
+          j.status === 'error' ? 'bg-rose-500/15 text-rose-300 border-rose-500/25' :
+          j.status === 'cancelled' ? 'bg-zinc-500/15 text-zinc-400 border-zinc-500/25' :
+          'bg-indigo-500/15 text-indigo-300 border-indigo-500/25';
+
+        return `
+          <div class="glass rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${j.thumbnail ? `<img src="${escapeHtml(j.thumbnail)}" class="w-12 h-9 rounded-lg object-cover bg-zinc-900 shrink-0" />` : ''}
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-white truncate">${escapeHtml(j.title)}</p>
+                  <div class="flex items-center gap-2 mt-0.5 text-[11px] text-zinc-400">
+                    <span>${escapeHtml(j.quality)}</span>
+                    <span>•</span>
+                    <span>${escapeHtml(j.size_text)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg border ${badgeColor} capitalize">${escapeHtml(j.status)}</span>
+                ${isRunning
+                  ? `<button onclick="cancelJob('${j.id}')" class="text-xs text-zinc-400 hover:text-rose-400 px-1.5 py-0.5 rounded-lg hover:bg-white/5 transition" title="Cancel">✕</button>`
+                  : `<button onclick="removeJob('${j.id}')" class="text-xs text-zinc-500 hover:text-zinc-200 px-1.5 py-0.5 rounded-lg hover:bg-white/5 transition" title="Dismiss">✕</button>`
+                }
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-200 ${j.status === 'completed' ? 'bg-emerald-400' : j.status === 'error' ? 'bg-rose-500' : 'progress-shimmer'}"
+                  style="width: ${j.progress || 0}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-zinc-400">
+                <span>${j.error ? escapeHtml(j.error) : `${j.progress || 0}%`}</span>
+                <span>${escapeHtml(j.speed)} ${j.eta && j.eta !== '—' ? `• ETA ${escapeHtml(j.eta)}` : ''}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function cancelJob(id) { await fetch(`/api/cancel/${id}`, { method: 'POST' }); }
+    async function removeJob(id) { await fetch(`/api/queue/${id}`, { method: 'DELETE' }); }
+
+    // History
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/history');
+        const data = await res.json();
+        const items = data.history || [];
+        els.emptyHistory.classList.toggle('hidden', items.length > 0);
+        els.clearHistoryBtn.classList.toggle('hidden', items.length === 0);
+
+        els.historyList.innerHTML = items.map(item => `
+          <div class="glass glass-hover rounded-2xl p-3 flex items-center justify-between gap-3 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              ${item.thumbnail ? `<img src="${escapeHtml(item.thumbnail)}" class="w-12 h-9 rounded-lg object-cover bg-zinc-900 shrink-0" />` : ''}
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-white truncate">${escapeHtml(item.title)}</p>
+                <div class="flex items-center gap-2 mt-0.5 text-[11px] text-zinc-400">
+                  <span class="px-1.5 py-0.2 rounded bg-white/[0.06] text-zinc-300">${escapeHtml(item.quality)}</span>
+                  <span>${escapeHtml(item.size)}</span>
+                  <span>•</span>
+                  <span>${escapeHtml(item.completed_at)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openPath('/api/open-file', ${JSON.stringify(item.filepath).replace(/"/g, '&quot;')})"
+                class="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 text-xs font-medium transition">
+                Open
+              </button>
+              <button onclick="openPath('/api/open-folder', ${JSON.stringify(item.filepath).replace(/"/g, '&quot;')})"
+                class="px-2.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 text-xs font-medium transition">
+                Folder
+              </button>
+              <button onclick="deleteHistory('${item.id}')" title="Remove from history"
+                class="p-1.5 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-white/[0.05] transition">
+                ✕
+              </button>
+            </div>
+          </div>
+        `).join('');
+      } catch {}
+    }
+
+    async function openPath(endpoint, path) {
+      if (!path) return;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path })
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        showError(d.detail || 'Could not open path.');
+      }
+    }
+
+    async function deleteHistory(id) {
+      await fetch(`/api/history/${id}`, { method: 'DELETE' });
+      loadHistory();
+    }
+
+    els.clearHistoryBtn.onclick = async () => {
+      await fetch('/api/history', { method: 'DELETE' });
+      loadHistory();
+    };
+
+    els.openDownloadsBtn.onclick = () => openPath('/api/open-folder', state.downloadsDir);
+
+    const updateYtdlpBtn = document.getElementById('updateYtdlpBtn');
+    const quitAppBtn = document.getElementById('quitAppBtn');
+
+    if (updateYtdlpBtn) {
+      updateYtdlpBtn.onclick = async () => {
+        updateYtdlpBtn.disabled = true;
+        updateYtdlpBtn.textContent = 'Updating...';
+        showError('');
+        try {
+          const res = await fetch('/api/update-ytdlp', { method: 'POST' });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Update failed.');
+          updateYtdlpBtn.textContent = 'Updated!';
+          setTimeout(() => { updateYtdlpBtn.textContent = 'Update yt-dlp'; }, 3500);
+        } catch (err) {
+          showError(err.message);
+          updateYtdlpBtn.textContent = 'Update yt-dlp';
+        } finally {
+          updateYtdlpBtn.disabled = false;
+        }
+      };
+    }
+
+    if (quitAppBtn) {
+      quitAppBtn.onclick = async () => {
+        try { await fetch('/api/shutdown', { method: 'POST' }); } catch {}
+        window.close();
+        document.body.innerHTML = '<div class="min-h-screen flex items-center justify-center text-zinc-400 text-sm">KNIGHTDL stopped. You can close this window.</div>';
+      };
+    }
+
+    // Connect SSE stream
+    function connectSSE() {
+      const es = new EventSource('/api/events');
+      es.onmessage = e => {
+        try {
+          const payload = JSON.parse(e.data);
+          renderQueue(payload.queue || []);
+        } catch {}
+      };
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 2500);
+      };
+    }
+
+    checkHealth();
+    loadHistory();
+    connectSSE();
+  </script>
+</body>
+</html>
