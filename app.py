@@ -21,8 +21,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import yt_dlp
 
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except Exception:
+    pass
+
 # --- Paths & Storage (supports both source & PyInstaller .exe) ---
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 IS_FROZEN = getattr(sys, "frozen", False)
 BASE_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", str(BASE_DIR)))
@@ -266,6 +272,7 @@ def run_download_job(job_id: str, req: DownloadRequest) -> None:
         "file_access_retries": 5,
         "socket_timeout": 30,
         "windowsfilenames": True,
+        "nocheckcertificate": True,
     }
     ff_dir = find_ffmpeg()
     if ff_dir:
@@ -428,6 +435,7 @@ async def fetch_info(req: InfoRequest) -> Dict[str, Any]:
             "no_warnings": True,
             "noplaylist": True,
             "skip_download": True,
+            "nocheckcertificate": True,
         }
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=False)

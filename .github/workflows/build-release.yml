@@ -52,6 +52,7 @@ jobs:
             --hidden-import uvicorn.lifespan.on ^
             --hidden-import yt_dlp ^
             --hidden-import pydantic ^
+            --hidden-import truststore ^
             --collect-all yt_dlp ^
             launcher.py
 

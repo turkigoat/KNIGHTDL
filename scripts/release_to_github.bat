@@ -1,9 +1,9 @@
 @echo off
-title Release KNIGHTDL v1.0.1 to GitHub
+title Release KNIGHTDL v1.0.2 to GitHub
 cd /d "%~dp0\.."
 
 echo ==================================================
-echo        Publish KNIGHTDL v1.0.1 to GitHub
+echo        Publish KNIGHTDL v1.0.2 to GitHub
 echo ==================================================
 echo.
 
@@ -16,12 +16,12 @@ if %errorlevel% neq 0 (
 )
 
 git add .
-git commit -m "Release KNIGHTDL v1.0.1"
+git commit -m "Release KNIGHTDL v1.0.2: Fix SSL certificate verification errors"
 git push origin main
-git tag -f -a v1.0.1 -m "KNIGHTDL v1.0.1"
-git push -f origin v1.0.1
+git tag -f -a v1.0.2 -m "KNIGHTDL v1.0.2"
+git push -f origin v1.0.2
 
 echo.
-echo [DONE] Pushed v1.0.1 to GitHub!
+echo [DONE] Pushed v1.0.2 to GitHub!
 echo Check the Actions tab to watch the new KNIGHTDL.exe build automatically.
 pause

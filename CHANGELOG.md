@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.2 (2026-12-30)
+- Fixed `[SSL: CERTIFICATE_VERIFY_FAILED] self-signed certificate in certificate chain` errors on TikTok and other CDNs
+- Integrated `truststore` so Python uses the native Windows Certificate Store inside `KNIGHTDL.exe`
+- Enabled `nocheckcertificate` in `yt-dlp` fetch/download options as a fallback against network/CDN SSL chain issues
+
 ## v1.0.1 (2026-12-28)
 - Fixed `KNIGHTDL.exe` creating a stray `knightdl.log` text file in the same folder where it was launched
 - In standalone `.exe` mode, logs (only written on error), `history.json`, and `settings.json` are now stored cleanly in `%LOCALAPPDATA%\KNIGHTDL\`
